@@ -31,31 +31,16 @@ export function heightAt(x, z) {
   const peaks = Math.pow(fbm(x * 0.0045 + 7, z * 0.0045 + 3, 5), 2) * 260 * far;
   return big + mid + fbm(x * 0.06, z * 0.06, 3) * 0.9 + peaks;
 }
-export function createTerrain(cx, cz) {
-  // Malla polar: muy densa cerca de la cámara y ligera en el horizonte.
-  const rings = 420, seg = 720, R = 1500;
-  const pos = new Float32Array((rings + 1) * (seg + 1) * 3), idx = [];
-  let p = 0;
-  for (let i = 0; i <= rings; i++) {
-    const r = 0.5 + R * Math.pow(i / rings, 2.6);
-    for (let j = 0; j <= seg; j++) {
-      const a = (j / seg) * Math.PI * 2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-      pos[p++] = x; pos[p++] = heightAt(x, z); pos[p++] = z;
-      if (i < rings && j < seg) {
-        const k = i * (seg + 1) + j, n = k + seg + 1;
-        idx.push(k, k + 1, n, n, k + 1, n + 1);
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
+export function sandMaterial({ track = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+  if (track) {
+    m.defines.TRACK = '';
+    Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  }
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;\n#ifdef TRACK\nattribute vec4 aTrack; varying vec4 vT;\n#endif')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;\n#ifdef TRACK\nvT = aTrack;\n#endif');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vW;
@@ -65,26 +50,104 @@ export function createTerrain(cx, cz) {
         float f2(vec2 p) { return n2(p) * 0.5 + n2(p * 2.1 + 5.0) * 0.28 + n2(p * 4.3 + 9.0) * 0.15 + n2(p * 9.1) * 0.07; }
         // Ondas de viento: cresta afilada, fase deformada para que no sean rectas.
         float sand(vec2 p) {
-          float ph = p.y * 7.5 + p.x * 1.6 + f2(p * 0.35) * 16.0;
+          float ph = p.y * 7.5 + p.x * 1.6 + (n2(p * 0.35) * 0.5 + n2(p * 0.735 + 5.0) * 0.28 + 0.11) * 16.0;
           float w = 0.5 + 0.5 * sin(ph + 0.6 * sin(ph));
-          return w * 0.038 * smoothstep(0.25, 0.6, f2(p * 0.12 + 3.0));
+          return w * 0.038;
         }
-        float grain(vec2 p) { return n2(p * 24.0) * 0.006 + n2(p * 61.0) * 0.003; }`)
+        float grain(vec2 p) { return n2(p * 24.0) * 0.006 + n2(p * 61.0) * 0.003; }
+        #ifdef TRACK
+        varying vec4 vT;
+        // Surco hundido con bordes levantados y las 48 garras de la rueda (una cada 3,4 cm).
+        float rut(float u, float s, float k) {
+          float a = abs(u), inside = 1.0 - smoothstep(0.78, 1.02, a);
+          float claw = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(s * 182.5 + 1.1 * sin(u * 3.0)));
+          return -0.034 * inside + 0.016 * exp(-pow((a - 1.12) / 0.10, 2.0)) + 0.009 * claw * inside * k;
+        }
+        #endif`)
       .replace('#include <color_fragment>', `
         float tone = f2(vW.xz * 0.045), fine = f2(vW.xz * 1.7);
         diffuseColor.rgb = mix(vec3(0.34, 0.125, 0.052), vec3(0.60, 0.27, 0.12), smoothstep(0.25, 0.75, tone));
-        diffuseColor.rgb *= 0.82 + 0.36 * fine;`)
+        diffuseColor.rgb *= 0.82 + 0.36 * fine;
+        #ifdef TRACK
+        float tu = abs(vT.x) + (n2(vW.xz * 9.0) - 0.5) * 0.14;
+        diffuseColor.rgb *= mix(1.06, 0.66, 1.0 - smoothstep(0.80, 1.05, tu));
+        diffuseColor.a = 1.0 - smoothstep(1.08, 1.30, tu);
+        #endif`)
       .replace('#include <normal_fragment_maps>', `
         float dist = length(vViewPosition);
         float kR = exp(-dist * 0.022), kG = exp(-dist * 0.13);
         vec2 P = vW.xz; float e = 0.02;
-        float s0 = sand(P) * kR + grain(P) * kG;
-        vec2 gr = vec2(sand(P + vec2(e, 0.0)) * kR + grain(P + vec2(e, 0.0)) * kG - s0,
-                       sand(P + vec2(0.0, e)) * kR + grain(P + vec2(0.0, e)) * kG - s0) / e;
+        #ifdef TRACK
+        kR *= smoothstep(0.9, 1.2, abs(vT.x));
+        #endif
+        kR *= smoothstep(0.25, 0.6, f2(P * 0.12 + 3.0));
+        vec2 gr = vec2(0.0);
+        // De lejos el detalle no se distingue: se omite para no gastar en él.
+        if (kR > 0.01) gr += (vec2(sand(P + vec2(e, 0.0)), sand(P + vec2(0.0, e))) - sand(P)) * kR / e;
+        if (kG > 0.01) gr += (vec2(grain(P + vec2(e, 0.0)), grain(P + vec2(0.0, e))) - grain(P)) * kG / e;
+        #ifdef TRACK
+        float kC = 1.0 - smoothstep(0.25, 0.9, fwidth(vT.y) / 0.034);
+        float r0 = rut(vT.x, vT.y, kC);
+        float du = (rut(vT.x + 0.02, vT.y, kC) - r0) / (0.02 * 0.215);
+        float ds = (rut(vT.x, vT.y + 0.003, kC) - r0) / 0.003;
+        vec2 dir = normalize(vT.zw);
+        gr += vec2(dir.y, -dir.x) * du + dir * ds;
+        #endif
         normal = normalize(normal - mat3(viewMatrix) * vec3(gr.x, 0.0, gr.y));`);
   };
-  const mesh = new THREE.Mesh(g, m);
+  return m;
+}
+
+const RINGS = 480, SEG = 840, R = 1500, POW = 2.6;
+export function createTerrain(cx, cz) {
+  // Malla polar: muy densa cerca del punto de partida y ligera en el horizonte.
+  const pos = new Float32Array((RINGS + 1) * (SEG + 1) * 3), idx = [];
+  let p = 0;
+  for (let i = 0; i <= RINGS; i++) {
+    const r = R * Math.pow(i / RINGS, POW);
+    for (let j = 0; j <= SEG; j++) {
+      const a = (j / SEG) * Math.PI * 2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      pos[p++] = x; pos[p++] = heightAt(x, z); pos[p++] = z;
+      if (i < RINGS && j < SEG) {
+        const k = i * (SEG + 1) + j, n = k + SEG + 1;
+        idx.push(k, k + 1, n, n, k + 1, n + 1);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // Une las normales donde la malla se cierra sobre sí misma.
+  const nor = g.attributes.normal, v = new THREE.Vector3(), u = new THREE.Vector3();
+  for (let i = 0; i <= RINGS; i++) {
+    const a = i * (SEG + 1), b = a + SEG;
+    v.fromBufferAttribute(nor, a).add(u.fromBufferAttribute(nor, b)).normalize();
+    nor.setXYZ(a, v.x, v.y, v.z); nor.setXYZ(b, v.x, v.y, v.z);
+  }
+  const mesh = new THREE.Mesh(g, sandMaterial());
   mesh.receiveShadow = true;
   mesh.castShadow = true;
-  return mesh;
+
+  // Altura y normal exactas de la malla dibujada, para que nada flote ni se hunda.
+  const N = nor.array;
+  const ground = (x, z, out = {}) => {
+    const dx = x - cx, dz = z - cz;
+    const i = Math.min(Math.floor(Math.pow(Math.hypot(dx, dz) / R, 1 / POW) * RINGS), RINGS - 1);
+    const j = Math.min(Math.floor(((Math.atan2(dz, dx) / (Math.PI * 2) + 1) % 1) * SEG), SEG - 1);
+    const k = i * (SEG + 1) + j, n = k + SEG + 1;
+    for (const [a, b, c] of [[k, k + 1, n], [n, k + 1, n + 1]]) {
+      const ax = pos[a * 3], az = pos[a * 3 + 2], bx = pos[b * 3] - ax, bz = pos[b * 3 + 2] - az;
+      const ex = pos[c * 3] - ax, ez = pos[c * 3 + 2] - az, det = bx * ez - ex * bz;
+      if (Math.abs(det) < 1e-12) continue;
+      const wb = ((x - ax) * ez - ex * (z - az)) / det, wc = (bx * (z - az) - (x - ax) * bz) / det, wa = 1 - wb - wc;
+      if (a === k && wc + wb > 1) continue;
+      const mixv = (arr, o) => arr[a * 3 + o] * wa + arr[b * 3 + o] * wb + arr[c * 3 + o] * wc;
+      out.y = mixv(pos, 1); out.nx = mixv(N, 0); out.ny = mixv(N, 1); out.nz = mixv(N, 2);
+      return out;
+    }
+    out.y = heightAt(x, z); out.nx = 0; out.ny = 1; out.nz = 0;
+    return out;
+  };
+  return { mesh, ground };
 }
