@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open MCT: mapa para conectar a Percy</title><style>
+:root{--bg:#f7f8fa;--fg:#1b2430;--mut:#566273;--line:#d3d9e1;--card:#fff;--a:#e9eef5;--as:#8a9bb0;--t:#dff1ee;--ts:#0f766e;--n:#fff3dc;--ns:#b45309;--link:#0b5c8f}
+@media(prefers-color-scheme:dark){:root{--bg:#12171d;--fg:#e6ebf1;--mut:#a0adbc;--line:#303a46;--card:#1a2129;--a:#232d38;--as:#6c7f95;--t:#14322f;--ts:#4bb8aa;--n:#38290f;--ns:#e0a04a;--link:#7cc4f0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1220px;margin:auto;padding:44px 20px 72px}.t{max-width:740px}h1{font-size:1rem;font-weight:600;color:var(--mut);margin:0 0 10px}
+.lead{font-size:clamp(1.45rem,3.4vw,2.05rem);line-height:1.3;font-weight:600;letter-spacing:-.01em;margin:0 0 20px;max-width:900px;text-wrap:balance}
+h2{font-size:1.5rem;line-height:1.25;margin:60px 0 10px}h3{font-size:1.08rem;margin:0 0 4px}p{margin:0 0 14px}a{color:var(--link)}
+.ref,code{font:.82em/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.dia{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0 10px}svg{display:block;min-width:1080px;width:100%;height:auto;font-family:inherit}
+.b{stroke-width:1.5}.b.a{fill:var(--a);stroke:var(--as)}.b.t{fill:var(--t);stroke:var(--ts)}.b.n{fill:var(--n);stroke:var(--ns);stroke-dasharray:6 4}
+svg a:hover .b,svg a:focus .b{stroke-width:3}.h{font-size:15px;font-weight:650;fill:var(--fg)}.s{font-size:13px;fill:var(--fg)}.c{font:11px ui-monospace,Menlo,monospace;fill:var(--link)}
+.lane{font-size:15px;font-weight:650;fill:var(--mut)}.lab{font-size:13px;fill:var(--mut)}.e,.et{fill:none;stroke:var(--as);stroke-width:1.6}.et{stroke:var(--ts);stroke-width:2.6}.tip{fill:var(--as)}.tipt{fill:var(--ts)}
+.key{color:var(--mut);font-size:.92rem}.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1.5px solid;vertical-align:-2px;margin:0 5px 0 14px}.sw:first-child{margin-left:0}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-top:1px solid var(--line)}th{border:0;color:var(--mut);font-weight:600}td:nth-child(2){min-width:280px}
+ol.p{list-style:none;counter-reset:p;padding:0;margin:20px 0;max-width:820px}ol.p>li{counter-increment:p;position:relative;padding:0 0 22px 46px}ol.p>li:before{content:counter(p);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--ts);color:var(--bg);font-weight:700;font-size:.9rem;display:grid;place-items:center}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;font:13px/1.55 ui-monospace,Menlo,monospace;margin:10px 0}pre code{font:inherit;overflow-wrap:normal}summary{cursor:pointer;color:var(--link);font-weight:600}
+.note{border:1px solid var(--ns);background:var(--n);border-radius:8px;padding:14px 18px;max-width:820px;margin:18px 0}.note p:last-child{margin:0}footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut);font-size:.93rem}
+</style></head><body><main>
+<h1>Mapa de Open MCT</h1>
+<p class="lead">Open MCT es un tablero de control hecho por la NASA: reúne en una pantalla del navegador los datos que envía una misión y los muestra como gráficas, tablas e imágenes.</p>
+<div class="t"><p>No trae los datos de Percy (el rover Perseverance), pero sí todo lo necesario para mostrarlos. Funciona como una regleta eléctrica: el centro casi no hace nada solo, y cada función se enchufa como una pieza aparte, llamada <b>plugin</b>. Para ver a Percy hay que fabricar un enchufe: el plugin de Percy.</p>
+<p>Un dato de <b>telemetría</b> es una medida con su hora. Por ejemplo: «24 de abril de 2024, máxima de −23,2 °C».</p></div>
+
+<h2>El mapa</h2>
+<p class="t">Arriba, lo que ocurre para que Percy aparezca en el menú. Abajo, el camino de cada dato hasta la pantalla. La gráfica pide primero; las flechas verdes muestran hacia dónde viaja el dato.</p>
+<div class="dia" tabindex="0" role="region" aria-label="Diagrama, se puede desplazar"><svg viewBox="0 0 1180 600" role="img" aria-labelledby="dt dd"><title id="dt">Mapa de Open MCT</title><desc id="dd">Arriba, cómo Percy aparece en el menú. Abajo, cómo viaja un dato desde el proveedor de Percy hasta la pantalla.</desc><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip" d="M0 0 10 5 0 10z"/></marker><marker id="mt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tipt" d="M0 0 10 5 0 10z"/></marker></defs>
+<text class="lane" x="10" y="22">Preparación: Percy aparece en el menú</text><text class="lane" x="250" y="254">El viaje de un dato</text>
+<path class="e" marker-end="url(#m)" d="M210 86H247"/>
+<path class="e" marker-end="url(#m)" d="M450 86H487"/>
+<path class="e" marker-end="url(#m)" d="M690 86H727"/>
+<path class="e" marker-end="url(#m)" d="M930 86H967"/>
+<path class="e" marker-end="url(#m)" d="M350 132V180H110V327"/>
+<text class="lab" x="122" y="172">el plugin registra su proveedor</text>
+<path class="e" marker-end="url(#m)" d="M1070 132V180H590V327"/>
+<text class="lab" x="602" y="172">la persona elige la gráfica y esta se abre</text>
+<path class="et" marker-end="url(#mt)" d="M210 364H230V316H247"/>
+<path class="et" marker-end="url(#mt)" d="M210 388H230V436H247"/>
+<path class="et" marker-end="url(#mt)" d="M450 316H470V364H487"/>
+<path class="et" marker-end="url(#mt)" d="M450 436H470V388H487"/>
+<path class="et" marker-end="url(#mt)" d="M690 376H727"/>
+<path class="et" marker-end="url(#mt)" d="M930 376H967"/>
+<path class="e" marker-end="url(#m)" d="M590 490V425"/>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/index.html#L104"><title>index.html:104</title><rect class="b a" x="10" y="40" width="200" height="92" rx="8"/><text class="h" x="22" y="67">1. Página de arranque</text><text class="s" x="22" y="89">Instala cada plugin</text><text class="c" x="22" y="115">index.html:104</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/MCT.js#L436"><title>src/MCT.js:436</title><rect class="b a" x="250" y="40" width="200" height="92" rx="8"/><text class="h" x="262" y="67">2. Núcleo</text><text class="s" x="262" y="89">Enciende el plugin</text><text class="c" x="262" y="115">MCT.js:436</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/objects/ObjectAPI.js#L191"><title>src/api/objects/ObjectAPI.js:191</title><rect class="b a" x="490" y="40" width="200" height="92" rx="8"/><text class="h" x="502" y="67">3. Catálogo de objetos</text><text class="s" x="502" y="89">Anota quién da las fichas</text><text class="c" x="502" y="115">ObjectAPI.js:191</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/ui/layout/MctTree.vue#L593"><title>src/ui/layout/MctTree.vue:593</title><rect class="b a" x="730" y="40" width="200" height="92" rx="8"/><text class="h" x="742" y="67">4. Árbol lateral</text><text class="s" x="742" y="89">Lista lo que hay para ver</text><text class="c" x="742" y="115">MctTree.vue:593</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/ui/registries/ViewRegistry.js#L60"><title>src/ui/registries/ViewRegistry.js:60</title><rect class="b a" x="970" y="40" width="200" height="92" rx="8"/><text class="h" x="982" y="67">5. Selector de vistas</text><text class="s" x="982" y="89">¿Gráfica, tabla…?</text><text class="c" x="982" y="115">ViewRegistry.js:60</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/example/generator/StateGeneratorProvider.js#L60"><title>example/generator/StateGeneratorProvider.js:60</title><rect class="b n" x="10" y="330" width="200" height="92" rx="8"/><text class="h" x="22" y="357">6. Proveedor de Percy</text><text class="s" x="22" y="379">Por crear. Modelo a imitar:</text><text class="c" x="17" y="405">StateGeneratorProvider.js:60</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/telemetry/TelemetryAPI.js#L495"><title>src/api/telemetry/TelemetryAPI.js:495</title><rect class="b t" x="250" y="270" width="200" height="92" rx="8"/><text class="h" x="262" y="297">7. Pedir el pasado</text><text class="s" x="262" y="319">«Dame de tal a tal fecha»</text><text class="c" x="262" y="345">TelemetryAPI.js:495</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/telemetry/TelemetryAPI.js#L560"><title>src/api/telemetry/TelemetryAPI.js:560</title><rect class="b t" x="250" y="390" width="200" height="92" rx="8"/><text class="h" x="262" y="417">8. Escuchar en vivo</text><text class="s" x="262" y="439">«Avísame si llega algo»</text><text class="c" x="262" y="465">TelemetryAPI.js:560</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/configuration/PlotSeries.js#L471"><title>src/plugins/plot/configuration/PlotSeries.js:471</title><rect class="b t" x="490" y="330" width="200" height="92" rx="8"/><text class="h" x="502" y="357">9. Serie de la gráfica</text><text class="s" x="502" y="379">Ordena, guarda y avisa</text><text class="c" x="502" y="405">PlotSeries.js:471</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/chart/MCTChartLineLinear.js#L27"><title>src/plugins/plot/chart/MCTChartLineLinear.js:27</title><rect class="b t" x="730" y="330" width="200" height="92" rx="8"/><text class="h" x="742" y="357">10. Coordenadas</text><text class="s" x="742" y="379">Hora y valor pasan a x, y</text><text class="c" x="742" y="405">MCTChartLineLinear.js:27</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/draw/DrawWebGL.js#L204"><title>src/plugins/plot/draw/DrawWebGL.js:204</title><rect class="b t" x="970" y="330" width="200" height="92" rx="8"/><text class="h" x="982" y="357">11. Pantalla</text><text class="s" x="982" y="379">Pinta la línea</text><text class="c" x="982" y="405">DrawWebGL.js:204</text></a>
+<a href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/MctPlot.vue#L808"><title>src/plugins/plot/MctPlot.vue:808</title><rect class="b a" x="490" y="490" width="200" height="92" rx="8"/><text class="h" x="502" y="517">12. Control de tiempo</text><text class="s" x="502" y="539">Qué fechas se miran</text><text class="c" x="502" y="565">MctPlot.vue:808</text></a>
+</svg></div>
+<p class="key"><span class="sw" style="background:var(--a);border-color:var(--as)"></span>Organización <span class="sw" style="background:var(--t);border-color:var(--ts)"></span>Camino del dato <span class="sw" style="background:var(--n);border-color:var(--ns);border-style:dashed"></span>Lo que falta crear</p>
+<p class="t">El texto pequeño de cada caja es la dirección exacta en el código: archivo y número de línea. Al hacer clic se abre en GitHub.</p>
+<div class="tw"><table><thead><tr><th>N.º</th><th>Qué hace</th><th>Dónde está</th></tr></thead><tbody><tr><td>1</td><td><b>Página de arranque</b><br>La página instala los plugins uno por uno. En esta línea instala uno de ejemplo; el de Percy se añadiría igual.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/index.html#L104">index.html:104</a></td></tr>
+<tr><td>2</td><td><b>Núcleo</b><br>Instalar es ejecutar el plugin y prestarle la aplicación, para que registre en ella lo que trae.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/MCT.js#L436">src/MCT.js:436</a></td></tr>
+<tr><td>3</td><td><b>Catálogo de objetos</b><br>Guarda la lista de quién sabe describir cada objeto. Percy entra aquí con su propio apellido: <b>percy</b>.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/objects/ObjectAPI.js#L191">src/api/objects/ObjectAPI.js:191</a></td></tr>
+<tr><td>4</td><td><b>Árbol lateral</b><br>Carga los elementos del menú de la izquierda. Aquí la persona ve «Percy» y hace clic.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/ui/layout/MctTree.vue#L593">src/ui/layout/MctTree.vue:593</a></td></tr>
+<tr><td>5</td><td><b>Selector de vistas</b><br>Pregunta a cada tipo de vista si sabe mostrar ese objeto. La gráfica dice que sí cuando hay un tiempo y algún número.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/ui/registries/ViewRegistry.js#L60">src/ui/registries/ViewRegistry.js:60</a></td></tr>
+<tr><td>6</td><td><b>Proveedor de Percy</b><br>La pieza que consigue los datos. No existe todavía; este ejemplo del repositorio muestra la forma que debe tener.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/example/generator/StateGeneratorProvider.js#L60">example/generator/StateGeneratorProvider.js:60</a></td></tr>
+<tr><td>7</td><td><b>Pedir el pasado</b><br>Open MCT llama al proveedor con una fecha de inicio y una de fin, y espera la lista de datos.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/telemetry/TelemetryAPI.js#L495">src/api/telemetry/TelemetryAPI.js:495</a></td></tr>
+<tr><td>8</td><td><b>Escuchar en vivo</b><br>Open MCT le pide al proveedor que avise con cada dato nuevo.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/telemetry/TelemetryAPI.js#L560">src/api/telemetry/TelemetryAPI.js:560</a></td></tr>
+<tr><td>9</td><td><b>Serie de la gráfica</b><br>Junta lo pasado y lo nuevo en orden de tiempo. En esta línea avisa: «hay un punto nuevo».</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/configuration/PlotSeries.js#L471">src/plugins/plot/configuration/PlotSeries.js:471</a></td></tr>
+<tr><td>10</td><td><b>Coordenadas</b><br>Guarda la posición horizontal del punto (el tiempo). La línea siguiente guarda la vertical (el valor).</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/chart/MCTChartLineLinear.js#L27">src/plugins/plot/chart/MCTChartLineLinear.js:27</a></td></tr>
+<tr><td>11</td><td><b>Pantalla</b><br>La orden final a la tarjeta gráfica: dibujar la línea. Si no está disponible, hay otro dibujante de respaldo.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/draw/DrawWebGL.js#L204">src/plugins/plot/draw/DrawWebGL.js:204</a></td></tr>
+<tr><td>12</td><td><b>Control de tiempo</b><br>Cuando cambian las fechas visibles, la gráfica vuelve a pedir datos.</td><td><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/plot/MctPlot.vue#L808">src/plugins/plot/MctPlot.vue:808</a></td></tr></tbody></table></div>
+
+<h2>Las 5 piezas clave para conectar a Percy</h2>
+<ol class="p">
+<li><h3>El plugin: el enchufe</h3><p>Un paquete que contiene las otras piezas. Open MCT lo recibe con una sola instrucción, «instalar».<br><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/MCT.js#L435">src/MCT.js:435</a></p></li>
+<li><h3>La ficha de Percy: su lugar en el menú</h3><p>Dice cómo se llama y quién la entrega. Sin ella, no habría nada en qué hacer clic.<br><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/objects/ObjectAPI.js#L498">src/api/objects/ObjectAPI.js:498</a></p></li>
+<li><h3>La lista de medidas: qué se puede graficar</h3><p>Indica el nombre y la unidad de cada medida, y cuál es la hora. Para tener gráfica hacen falta al menos una hora y un número.<br><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/example/generator/GeneratorMetadataProvider.js#L10">example/generator/GeneratorMetadataProvider.js:10</a></p></li>
+<li><h3>El proveedor de datos: el mensajero</h3><p>Va a buscar los datos y los entrega. Puede responder por el pasado, avisar en vivo o hacer ambas cosas.<br><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/api/telemetry/TelemetryAPI.js#L167">src/api/telemetry/TelemetryAPI.js:167</a></p></li>
+<li><h3>El reloj: el idioma común de las fechas</h3><p>Cada dato debe traer su hora en el formato que usa el tablero: milisegundos contados desde 1970. Si se envía en segundos, el dato aparece en 1970 y parece perdido.<br><a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/plugins/utcTimeSystem/plugin.js#L35">src/plugins/utcTimeSystem/plugin.js:35</a></p></li>
+</ol>
+<p class="t">La gráfica no está en la lista porque ya viene instalada: <a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/src/MCT.js#L285">src/MCT.js:285</a>.</p>
+
+<h2>Cómo conectamos Percy</h2>
+<p class="t">Conviene empezar con algo pequeño y real: la temperatura que Percy midió en el cráter Jezero. La NASA la publica en una <a href="https://mars.nasa.gov/rss/api/?feed=weather&amp;category=mars2020&amp;feedtype=json">dirección pública</a>, sin necesidad de clave.</p>
+<div class="note"><p><b>Esos datos no son en vivo.</b> Al consultarla el 31 de diciembre de 2026, la dirección entregaba solo 7 días marcianos, del 21 al 27 de abril de 2024, y solo 4 tenían temperatura. Sirve para probar la conexión, no para vigilar a Percy hoy.</p></div>
+<ol class="p">
+<li><h3>Encender Open MCT tal como viene</h3><p>Hace falta Node 24.14.1 o más nuevo (<a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/package.json#L143">package.json:143</a>). En una copia de trabajo de la carpeta <code>openmct</code>:</p><pre><code>npm install
+npm start</code></pre><p>Después se abre <code>http://localhost:8080</code>. Si aparece el tablero, la base funciona.</p></li>
+<li><h3>Crear el plugin de Percy</h3><p>Reúne la ficha, la lista de medidas y el proveedor. Este borrador ya trae las tres:</p><details><summary>Ver el código del plugin</summary><pre><code>function PercyPlugin() {
+  const URL_CLIMA = &#x27;https://mars.nasa.gov/rss/api/?feed=weather&amp;category=mars2020&amp;feedtype=json&#x27;;
+  return function (openmct) {
+    // 1. Un tipo de objeto nuevo, con su nombre e icono
+    openmct.types.addType(&#x27;percy.clima&#x27;, { name: &#x27;Clima de Percy&#x27;, cssClass: &#x27;icon-telemetry&#x27; });
+
+    // 2. La ficha de Percy en el árbol, con su lista de medidas
+    openmct.objects.addRoot({ namespace: &#x27;percy&#x27;, key: &#x27;clima&#x27; });
+    openmct.objects.addProvider(&#x27;percy&#x27;, {
+      get: (identifier) =&gt; Promise.resolve({
+        identifier, type: &#x27;percy.clima&#x27;, name: &#x27;Percy: clima en Jezero&#x27;, location: &#x27;ROOT&#x27;,
+        telemetry: { values: [
+          { key: &#x27;utc&#x27;, name: &#x27;Fecha&#x27;, format: &#x27;utc&#x27;, hints: { domain: 1 } },
+          { key: &#x27;max&#x27;, name: &#x27;Máxima&#x27;, unit: &#x27;°C&#x27;, hints: { range: 1 } },
+          { key: &#x27;min&#x27;, name: &#x27;Mínima&#x27;, unit: &#x27;°C&#x27;, hints: { range: 2 } }
+        ] }
+      })
+    });
+
+    // 3. El proveedor: entrega los datos entre dos fechas
+    openmct.telemetry.addProvider({
+      supportsRequest: (objeto) =&gt; objeto.type === &#x27;percy.clima&#x27;,
+      request: async (objeto, { start, end }) =&gt; {
+        const { sols } = await (await fetch(URL_CLIMA)).json();
+        return sols
+          .filter((s) =&gt; typeof s.max_temp === &#x27;number&#x27; &amp;&amp; typeof s.min_temp === &#x27;number&#x27;)
+          .map((s) =&gt; ({ utc: Date.parse(s.terrestrial_date), max: s.max_temp, min: s.min_temp }))
+          .filter((d) =&gt; d.utc &gt;= start &amp;&amp; d.utc &lt;= end)
+          .sort((a, b) =&gt; a.utc - b.utc);
+      }
+    });
+  };
+}</code></pre></details><p>Se pega en <code>index.html</code>, dentro del bloque de instrucciones, antes de la primera instalación (<a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/index.html#L102">index.html:102</a>).</p></li>
+<li><h3>Enchufarlo</h3><p>Se añade esta línea junto a las demás instalaciones, antes de la orden de arranque (<a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/index.html#L240">index.html:240</a>):</p><pre><code>openmct.install(PercyPlugin());</code></pre></li>
+<li><h3>Mirar las fechas correctas</h3><p>El tablero abre mostrando los últimos 30 minutos (<a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/index.html#L137">index.html:137</a>), y ahí no hay datos de Percy. En el control de tiempo se elige el modo «Fixed», del 23 al 28 de abril de 2024.</p></li>
+<li><h3>Abrir la gráfica</h3><p>En el menú se hace clic en «Percy: clima en Jezero». Deben verse 4 puntos, con máximas entre −17 y −25 °C.</p></li>
+<li><h3>Después, añadir datos en vivo</h3><p>Al proveedor se le agrega la función de avisar con cada dato nuevo; el modelo está en <a class="ref" href="https://github.com/nasa/openmct/blob/1deac4633fa14ed0fbe69ec3962aecea847da36c/example/generator/StateGeneratorProvider.js#L36">example/generator/StateGeneratorProvider.js:36</a>. La dirección del clima no da datos en vivo, así que una buena prueba es el rover de nuestro juego en 3D: velocidad, rumbo e inclinación.</p></li>
+</ol>
+<p class="t"><b>Qué está probado:</b> el borrador se ejecutó por separado y leyó los 4 días reales de la NASA. Todavía no se ha probado dentro de Open MCT, porque este análisis fue solo de lectura.</p>
+
+<footer><p><b>Commit analizado:</b> <a class="ref" href="https://github.com/nasa/openmct/commit/1deac4633fa14ed0fbe69ec3962aecea847da36c">1deac4633fa14ed0fbe69ec3962aecea847da36c</a><br>Open MCT 4.3.1, del 9 de diciembre de 2026. Los números de línea corresponden a esa versión y pueden cambiar en otras.</p><p>En el repositorio, «Percy» también nombra una herramienta de pruebas visuales (Percy.io). No tiene relación con el rover.</p></footer>
+</main></body></html>

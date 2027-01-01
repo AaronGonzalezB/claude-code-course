@@ -62,7 +62,8 @@ export function createSky() {
       }`,
     }),
   );
-  dome.renderOrder = -2;
+  // Se dibuja después del terreno: así no se calcula el cielo que queda tapado.
+  dome.renderOrder = 1;
   group.add(dome);
 
   const moon = (dir, radiusDeg, scale, seed) => {
@@ -108,13 +109,13 @@ export function createSky() {
     );
     m.position.copy(dir).multiplyScalar(D);
     m.scale.set(...scale);
-    m.renderOrder = -1;
+    m.renderOrder = 2;
     group.add(m);
     return m;
   };
-  const phobos = moon(dirFrom(15, 20), 2.5, [1.16, 0.94, 1], 3.7);
+  const phobos = moon(dirFrom(15, 19), 2.5, [1.16, 0.94, 1], 3.7);
   phobos.rotation.z = 0.4;
-  const deimos = moon(dirFrom(1.5, 24.5), 0.95, [1.1, 0.95, 1], 21.3);
+  const deimos = moon(dirFrom(1.5, 23), 0.95, [1.1, 0.95, 1], 21.3);
   deimos.rotation.z = -0.3;
 
   return { group, update: (t) => { uTime.value = t; } };

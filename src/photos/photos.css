@@ -1,0 +1,47 @@
+.spot{position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border:0;background:none;cursor:pointer;color:#fff3df;font:600 13px/1.25 system-ui,-apple-system,sans-serif;transition:opacity .3s;z-index:1}
+.spot i{position:absolute;inset:11px;border-radius:50%;background:#fff8ea;box-shadow:0 0 6px 2px #ffe3ac,0 0 20px 7px rgba(255,176,74,.75);transition:transform .2s}
+.spot i::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid #ffe3ac;animation:ping 2.4s ease-out infinite}
+.spot:nth-of-type(even) i::after{animation-delay:-1.2s}
+@keyframes ping{from{transform:scale(1);opacity:.95}70%,to{transform:scale(2.5);opacity:0}}
+.spot.behind i{background:rgba(255,238,205,.5);box-shadow:0 0 0 1.5px #ffe3ac,0 0 16px 4px rgba(255,176,74,.45)}
+.spot b{position:absolute;left:50%;bottom:37px;transform:translate(-50%,5px);white-space:nowrap;padding:6px 10px;border-radius:4px;background:rgba(38,16,7,.92);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none}
+.spot small{display:block;font-size:12px;font-weight:450;color:#dcb692}
+.spot:hover,.spot:focus-visible{z-index:2;outline:0}
+.spot:hover i,.spot:focus-visible i{transform:scale(1.35)}
+.spot:hover b,.spot:focus-visible b{opacity:1;transform:translate(-50%,0)}
+.spot.gone,.shooting .spot{opacity:0;pointer-events:none}
+#mission{z-index:3}
+canvas.game{transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.shooting canvas.game{transform:scale(1.7);transition:transform .24s cubic-bezier(.6,0,.9,.6)}
+
+#photo{position:fixed;inset:0;z-index:10;visibility:hidden;color:#ffeeda;font:15px/1.4 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+#photo.on{visibility:visible}
+#photo .room{position:absolute;inset:0;background:#140a06;opacity:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:22px 76px 18px;transition:opacity .28s}
+#photo.open .room{opacity:1}
+#photo .frame{min-height:0;display:grid;place-items:center;overflow:hidden}
+#photo img{display:block;max-width:100%;max-height:100%;min-width:0;min-height:0;width:auto;height:100%;object-fit:contain;cursor:zoom-in;border-radius:2px}
+#photo img.reveal{animation:develop var(--dev,3.2s) cubic-bezier(.35,0,.3,1) both}
+@keyframes develop{
+  0%{filter:blur(20px) brightness(2.1) contrast(.35) sepia(1) saturate(.3);opacity:.55}
+  35%{filter:blur(9px) brightness(1.5) contrast(.55) sepia(.8) saturate(.5);opacity:1}
+  70%{filter:blur(2px) brightness(1.12) contrast(.85) sepia(.3) saturate(.85)}
+  100%{filter:none;opacity:1}}
+#photo.big .room{padding:0;display:block}
+#photo.big .frame{position:absolute;inset:0}
+#photo.big img{cursor:zoom-out;max-width:none;max-height:none;width:auto;height:auto;border-radius:0;position:absolute;left:0;top:0;animation:none}
+#photo .info{display:flex;justify-content:space-between;align-items:end;gap:24px;max-width:1180px;width:100%;margin:auto}
+#photo h2{font-size:19px;line-height:1.3;font-weight:650;margin:0}
+#photo h2 span{font-weight:450;color:#f0cfac}
+#photo p{margin:2px 0 0}
+#photo .how{text-align:right;color:#dcb692;font-size:13px;white-space:nowrap}
+#photo.big .info{position:absolute;left:0;right:0;bottom:0;max-width:none;box-sizing:border-box;padding:40px 24px 14px;background:linear-gradient(transparent,rgba(20,10,6,.88));pointer-events:none}
+#photo button{position:absolute;border:0;background:rgba(38,16,7,.6);color:#ffeeda;width:48px;height:48px;border-radius:50%;cursor:pointer;padding:0;display:grid;place-items:center}
+#photo button:hover{background:#6b3517}
+#photo button:focus-visible{outline:2px solid #ffb65c;outline-offset:2px}
+#photo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#photo .prev{left:14px;top:calc(50% - 50px)}#photo .next{right:14px;top:calc(50% - 50px)}#photo .close{right:14px;top:14px}
+#photo canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#photo .flash{position:absolute;inset:0;background:#fffaf0;opacity:0;pointer-events:none}
+@media(max-width:899px){#photo .room{padding:70px 12px 14px}#photo .info{display:block}#photo .how{text-align:left;white-space:normal;margin-top:4px}#photo img{height:auto}#photo .prev{top:14px;left:14px}#photo .next{top:14px;left:72px;right:auto}}
+@media(prefers-reduced-motion:reduce){.spot i::after{animation:none;transform:scale(1.5)}#photo img.reveal{animation:fade .6s both}.shooting canvas.game{transform:none}}
+@keyframes fade{from{opacity:0}}
