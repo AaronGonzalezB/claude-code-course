@@ -74,6 +74,52 @@ async function mission(page, last) {
   if (hidden && back) console.log('Misión: T oculta y vuelve a mostrar el panel');
 }
 
+// Clic real en cada cámara del rover: debe abrir una foto de la NASA con sus datos.
+async function photos(page) {
+  const CAMS = { Mastcam_Z_cams: 'Mastcam-Z', NavCams: 'NavCam', hazcams_front: 'Hazcam delantera', WATSON: 'WATSON' };
+  const state = () => page.evaluate(() => {
+    const root = document.querySelector('#photo'), img = root.querySelector('img');
+    return { open: root.classList.contains('open'), big: root.classList.contains('big'), src: img.currentSrc, w: img.complete ? img.naturalWidth : 0, shown: Math.round(img.getBoundingClientRect().width), title: root.querySelector('h2').textContent };
+  });
+  const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 6000 }).then(() => true, () => false);
+  let first = true;
+  for (const [part, name] of Object.entries(CAMS)) {
+    const at = await page.evaluate((p) => {
+      const el = document.querySelector(`.spot[data-part="${p}"]`), r = el?.getBoundingClientRect();
+      if (!r || el.classList.contains('gone')) return null;
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return { x, y, hit: document.elementFromPoint(x, y)?.closest('.spot') === el };
+    }, part);
+    if (!at?.hit) { errors.push(`fotos: el punto de ${name} no se puede tocar`); continue; }
+    await page.mouse.move(at.x, at.y);
+    await page.waitForTimeout(250);
+    if (!(await page.evaluate((p) => Number(getComputedStyle(document.querySelector(`.spot[data-part="${p}"] b`)).opacity) > 0.9, part))) errors.push(`fotos: ${name} no muestra su nombre al pasar el mouse`);
+    if (first) await page.screenshot({ path: 'captures/puntos.png' });
+    await page.mouse.click(at.x, at.y);
+    if (!(await until(() => document.querySelector('#photo.open img')?.naturalWidth > 1000))) { errors.push(`fotos: ${name} no abrió ninguna foto`); await page.keyboard.press('Escape'); continue; }
+    await page.waitForTimeout(first ? 3700 : 500);
+    const a = await state();
+    if (!new RegExp(`^${name} · sol [\\d.]+ · (hoy|hace \\d+ días?)$`).test(a.title)) errors.push(`fotos: datos incompletos en ${name}: «${a.title}»`);
+    console.log(`Foto: ${a.title} (${a.w} px)`);
+    if (first) {
+      await page.screenshot({ path: 'captures/foto.png' });
+      console.log('Captura: captures/foto.png');
+      await page.keyboard.press('ArrowRight');
+      if (!(await until((src) => document.querySelector('#photo img').currentSrc !== src, a.src))) errors.push('fotos: la flecha no cambia de foto');
+      await page.waitForTimeout(500);
+      const b = await state();
+      await page.mouse.click(800, 400);
+      await page.waitForTimeout(200);
+      const c = await state();
+      if (!c.big || c.shown <= b.shown) errors.push('fotos: el clic no amplía la foto');
+      first = false;
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    if ((await state()).open) errors.push(`fotos: Esc no cierra la foto de ${name}`);
+  }
+}
+
 // Maneja con el teclado de verdad y comprueba que avance, gire, retroceda y deje huellas.
 async function drive(page) {
   const read = () => page.evaluate(() => {
@@ -132,6 +178,7 @@ try {
   await mkdir('captures', { recursive: true });
   if (await page.evaluate(() => window.__ready === true)) {
     await mission(page, drives);
+    await photos(page);
     await drive(page);
   }
 } catch (e) {

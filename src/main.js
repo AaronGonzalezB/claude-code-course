@@ -13,6 +13,7 @@ import { createTracks } from './tracks.js';
 import { createTelemetry } from './telemetry/api.js';
 import { PercyPlugin } from './telemetry/percy.js';
 import { createPanel } from './telemetry/panel.js';
+import { createSpots } from './photos/spots.js';
 
 // Control de misión: datos reales de Percy. Carga aparte, sin frenar la escena.
 const hint = document.getElementById('hint');
@@ -130,6 +131,9 @@ el.addEventListener('wheel', (e) => {
   cam.tDist = THREE.MathUtils.clamp(cam.tDist * Math.exp(e.deltaY * 0.001), 4, 30);
 }, { passive: false });
 
+// Cámaras de Percy: cada punto de luz toma una foto real de Marte.
+const spots = createSpots(rover, { canvas: el, onOpen() { keys.clear(); hint.classList.add('off'); } });
+
 const pivot = new THREE.Vector3().copy(rover.state.pos);
 pivot.y += 1.2;
 let camY = null;
@@ -202,7 +206,9 @@ renderer.setAnimationLoop((ms) => {
   sky.update(t);
   dust.update(t, camera.position, rover.state.pos.y);
   grade.uniforms.uTime.value = t;
-  composer.render();
+  // Con una foto cubriendo la pantalla no hace falta dibujar el juego.
+  if (!spots.viewer.covering) composer.render();
+  spots.update(camera);
   if (++frames === 5) window.__ready = true;
 });
 // Solo lectura, para npm run check.
