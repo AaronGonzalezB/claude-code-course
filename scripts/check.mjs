@@ -1,16 +1,78 @@
-// Abre la escena en Chrome invisible, maneja el rover, guarda capturas y lista los errores.
+// Abre la escena en Chrome invisible, revisa el control de misión, maneja el rover,
+// guarda capturas y lista los errores.
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
 const url = 'http://localhost:5173/';
 const out = 'captures/mars.png';
+const WAYPOINTS = 'https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json';
 const errors = [], warnings = [];
 let server, browser;
 
 const isUp = async () => {
   try { return (await (await fetch(url)).text()).includes('/src/main.js'); } catch { return false; }
 };
+
+// La NASA rechaza (403) a los navegadores automáticos como el de esta prueba, aunque no a los
+// normales. En vez de disfrazarlo, Node descarga el archivo real y se lo entrega a la página.
+async function nasaFile(page) {
+  const res = await fetch(WAYPOINTS, { headers: { Origin: 'http://localhost:5173' }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`la NASA respondió ${res.status} al pedir el historial de manejos`);
+  const cors = res.headers.get('access-control-allow-origin');
+  if (cors !== '*') errors.push(`misión: la NASA ya no permite leer el historial desde el navegador (${cors})`);
+  const body = await res.text();
+  await page.route(WAYPOINTS, (r) => r.fulfill({ body, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
+  const list = JSON.parse(body).features.map((f) => f.properties).sort((p, q) => p.sol - q.sol);
+  console.log(`NASA: ${list.length} registros, hasta el sol ${list.at(-1).sol} (modificado ${res.headers.get('last-modified')})`);
+  return list;
+}
+
+// Los 4 datos del control de misión: que carguen, que coincidan con la fuente y que T los oculte.
+async function mission(page, last) {
+  const KEYS = ['distancia', 'altura', 'inclinacion', 'luz'];
+  try {
+    await page.waitForFunction((n) => document.querySelectorAll('#mission section.ok').length === n, KEYS.length, { timeout: 25000 });
+  } catch { /* abajo se informa cuál falta */ }
+  const read = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#mission section')].map((s) => [s.dataset.key, {
+    ok: s.className === 'ok', value: Number(s.dataset.value ?? NaN), stamp: Number(s.dataset.stamp), name: s.querySelector('h3').firstChild.textContent,
+    shown: s.querySelector('output').textContent, text: s.querySelector('p').textContent,
+    points: (s.querySelector('.curve')?.getAttribute('d').match(/L/g) ?? []).length + 1,
+  }])));
+  const a = await read();
+  for (const k of KEYS) {
+    const d = a[k];
+    if (!d?.ok || !Number.isFinite(d.value) || !/\d/.test(d.shown)) { errors.push(`misión: «${k}» no cargó`); continue; }
+    if (d.points < 100) errors.push(`misión: la gráfica de «${k}» solo tiene ${d.points} puntos`);
+    if (d.text.length < 20) errors.push(`misión: «${k}» no explica qué significa`);
+    console.log(`Misión: ${d.name} = ${d.shown} (${d.points} puntos). ${d.text}`);
+  }
+  // Compara lo que se ve con el archivo de la NASA, calculado aparte.
+  const expect = {
+    distancia: Math.max(...last.map((p) => p.dist_total_m)) / 1000,
+    altura: last.findLast((p) => p.elev_geoid > -9999).elev_geoid,
+    inclinacion: last.findLast((p) => p.tilt > -9999).tilt,
+  };
+  for (const [k, v] of Object.entries(expect)) if (!(Math.abs(a[k]?.value - v) < 0.001)) errors.push(`misión: «${k}» muestra ${a[k]?.value} y la NASA dice ${v}`);
+  // La luz tarda entre 3 y 22,5 minutos según dónde estén los planetas.
+  if (!(a.luz?.value > 3 && a.luz.value < 22.5)) errors.push(`misión: tiempo de luz imposible (${a.luz?.value} min)`);
+  await page.waitForTimeout(1300);
+  if (!((await read()).luz?.stamp > a.luz?.stamp)) errors.push('misión: el tiempo de luz no se actualiza en vivo');
+
+  const panel = page.locator('#mission');
+  await page.screenshot({ path: out });
+  console.log(`Captura: ${out}`);
+  await page.keyboard.press('t');
+  await page.waitForTimeout(900);
+  const hidden = !(await panel.isVisible());
+  await page.screenshot({ path: 'captures/sin-panel.png' });
+  await page.keyboard.press('t');
+  await page.waitForTimeout(600);
+  const back = await panel.isVisible();
+  if (!hidden) errors.push('misión: T no oculta el panel');
+  if (!back) errors.push('misión: T no lo vuelve a mostrar');
+  if (hidden && back) console.log('Misión: T oculta y vuelve a mostrar el panel');
+}
 
 // Maneja con el teclado de verdad y comprueba que avance, gire, retroceda y deje huellas.
 async function drive(page) {
@@ -61,15 +123,17 @@ try {
   page.on('requestfailed', (r) => errors.push(`petición fallida: ${r.url()} ${r.failure()?.errorText}`));
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
 
+  const drives = await nasaFile(page);
   await page.goto(url);
   try {
     await page.waitForFunction(() => window.__ready === true, null, { timeout: 45000 });
     await page.waitForTimeout(1500);
   } catch { errors.push('la escena no terminó de cargar en 45 s'); }
   await mkdir('captures', { recursive: true });
-  await page.screenshot({ path: out });
-  console.log(`Captura: ${out}`);
-  if (await page.evaluate(() => window.__ready === true)) await drive(page);
+  if (await page.evaluate(() => window.__ready === true)) {
+    await mission(page, drives);
+    await drive(page);
+  }
 } catch (e) {
   errors.push(`check: ${e.message}`);
 } finally {

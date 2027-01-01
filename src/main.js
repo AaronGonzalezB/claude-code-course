@@ -10,6 +10,13 @@ import { createRocks } from './rocks.js';
 import { createDust } from './dust.js';
 import { createRover } from './rover.js';
 import { createTracks } from './tracks.js';
+import { createTelemetry } from './telemetry/api.js';
+import { PercyPlugin } from './telemetry/percy.js';
+import { createPanel } from './telemetry/panel.js';
+
+// Control de misión: datos reales de Percy. Carga aparte, sin frenar la escena.
+const hint = document.getElementById('hint');
+const mission = createPanel(createTelemetry().install(PercyPlugin()), hint);
 
 const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -94,7 +101,6 @@ const grade = new ShaderPass({
 composer.addPass(grade);
 
 const keys = new Set();
-const hint = document.getElementById('hint');
 const DRIVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 addEventListener('keydown', (e) => {
   if (!DRIVE_KEYS.includes(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -173,6 +179,15 @@ function adapt(raw) {
   slowT = slowN = 0;
 }
 
+// Corre la escena hacia el espacio que deja libre el control de misión.
+let shift = mission.inset();
+function makeRoom(dt) {
+  const goal = mission.inset();
+  shift = Math.abs(goal - shift) < 0.5 ? goal : shift + (goal - shift) * (1 - Math.exp(-7 * dt));
+  if (shift) camera.setViewOffset(innerWidth, innerHeight, -shift, 0, innerWidth, innerHeight);
+  else if (camera.view?.enabled) camera.clearViewOffset();
+}
+
 let frames = 0, before = 0;
 renderer.setAnimationLoop((ms) => {
   const t = ms / 1000, dt = THREE.MathUtils.clamp(t - before, 0.001, 0.05);
@@ -181,6 +196,7 @@ renderer.setAnimationLoop((ms) => {
   rover.update(dt, { drive: axis('KeyW', 'KeyS'), turn: axis('KeyA', 'KeyD') });
   tracks.update(rover.wheels);
   follow(t, dt);
+  makeRoom(dt);
   aimSun(rover.state.pos);
   sky.group.position.copy(camera.position);
   sky.update(t);
